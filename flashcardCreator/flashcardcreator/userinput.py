@@ -20,6 +20,7 @@ import logging
 import tkinter as tk
 from tkinter import simpledialog, ttk
 import flashcardcreator.util
+from flashcardcreator.language import prompt
 
 # Collection of methods which ask the user for input like the translation of a word and
 # what irregular declinations to import from a word
@@ -54,30 +55,31 @@ class ListDialog(simpledialog.Dialog):
 
 class EnterWordAndTypeDialog(tk.simpledialog.Dialog):
     def body(self, master):
-        tk.Label(master, text="Please write the word to import:").grid(row=0,
-                                                                       column=0)
+        tk.Label(master, text=prompt("Please write the word to import:")).grid(
+            row=0, column=0)
         self.word_entry = tk.Entry(master)
         self.word_entry.grid(row=0, column=1)
 
         tk.Label(master,
-                 text="If the word is unknown, use this word type:").grid(
+                 text=prompt("If the word is unknown, use this word type:")).grid(
             row=1, column=0)
         all_word_types = flashcardcreator.util.OTHER_WORD_TYPES[:]
         all_word_types.remove(flashcardcreator.util.EXPRESSION_WORD_TYPE)
         all_word_types.append(flashcardcreator.util.EXPRESSION_WORD_TYPE)
         all_word_types.append(_AUTOMATIC_WORD_TYPE)
-        self.word_type_var = ttk.Combobox(master,
-                                          values=all_word_types,
-                                          state="readonly")
-        self.word_type_var.set(
-            _AUTOMATIC_WORD_TYPE)  # Set the default selection
+        # Display translations but return the stable type stored in the database.
+        self.word_types = all_word_types
+        self.word_type_var = ttk.Combobox(
+            master, values=[prompt(t) for t in all_word_types], state="readonly")
+        self.word_type_var.current(len(all_word_types) - 1)
         self.word_type_var.grid(row=1, column=1)
 
         return self.word_entry  # Focus on the word entry field initially
 
 
     def apply(self):
-        self.result = (self.word_entry.get(), self.word_type_var.get())
+        self.result = (self.word_entry.get(),
+                       self.word_types[self.word_type_var.current()])
 
 
 def ask_user_for_translation(word_original, translated_word_original):
@@ -90,9 +92,10 @@ def ask_user_for_translation(word_original, translated_word_original):
     root = tk.Tk()
     root.withdraw()  # Hide the main window
 
-    final_translation = simpledialog.askstring("Flash card creator",
-                                               f'Please write the final translation for {word_original}',
-                                               initialvalue=translated_word_original)
+    question = prompt('Please write the final translation for {word}')
+    final_translation = simpledialog.askstring(
+        prompt("Flash card creator"), question.replace('{word}', word_original),
+        initialvalue=translated_word_original)
     logger.debug(
         f'The user entered the final translation {final_translation} for {word_original}')
     root.destroy()
@@ -106,7 +109,7 @@ def ask_user_to_choose_a_row(found_classified_words):
     :return: One row or None
     """
     root = tk.Tk()
-    dialog = ListDialog(root, "Choose Element", found_classified_words)
+    dialog = ListDialog(root, prompt("Choose Element"), found_classified_words)
     selected_word = dialog.result
     logger.debug(f'The selected word is {selected_word}')
     root.destroy()
@@ -122,7 +125,7 @@ def ask_user_for_a_word_and_a_type():
     root = tk.Tk()
     root.withdraw()
 
-    enter_word_dialog = EnterWordAndTypeDialog(root, "Flash card creator")
+    enter_word_dialog = EnterWordAndTypeDialog(root, prompt("Flash card creator"))
     result = enter_word_dialog.result
     if result:
         word_to_import, word_type = result

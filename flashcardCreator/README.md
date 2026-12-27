@@ -9,14 +9,30 @@ This tool will help you learn Bulgarian more efficiently saving you time and eff
 
 ## Advantages
 
-You can study your own vocabulary with your own English translations using [Ankiweb](https://ankiweb.net/). You can focus on only learning the irregular forms of the nouns, adjectives, adverbs and verbs.
+You can study your own vocabulary with your own translations using [Ankiweb](https://ankiweb.net/). You can focus on only learning the irregular forms of the nouns, adjectives, adverbs and verbs.
 
 ## Features
 
 * Generates flashcards for your own vocabulary. You can choose what words are important for you
 * It generates additional flashcards for the irregular forms of the word
-* Searches for the translation in English on [DeepL](https://www.deepl.com/translator) and [PONS's online dictionary](https://en.pons.com/translate/bulgarian-english/) and you can modify and extend those translations
+* By default, searches for the translation in English on [DeepL](https://www.deepl.com/translator) and [PONS's online dictionary](https://en.pons.com/translate/bulgarian-english/) and you can modify and extend those translations
 * Stores the flashcards in a database which you can modify manually using the [SQLite Database Browser](https://sqlitebrowser.org/)
+
+## Language preferences
+
+Edit `conf/language.ini` in UTF-8 and restart the program. The default DeepL
+pair is Bulgarian to British English. For Spanish translations, for example,
+set `target_lang = ES` and leave `source_lang = BG`. Use language codes
+accepted by DeepL. PONS suggestions are only added for Bulgarian to English.
+
+You can translate the prompts independently. Under `[prompts]`, uncomment
+the examples or add the exact English text on the left of `=` and your
+translation on the right. Keep `{word}` where the word should appear.
+Missing messages use English. Word types can have translated display names,
+but the command-line values and saved word types stay the same.
+
+The grammar dictionary still expects Bulgarian. Changing the preferences
+does not rewrite existing cards or rename the database columns.
 
 ## Limitations
 
