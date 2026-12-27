@@ -15,9 +15,12 @@
 #  You should have received a copy of the GNU General Public License
 #  along with this program; if not, see <http://www.gnu.org/licenses/>.
 #
+import sqlite3
 import unittest
+from unittest.mock import patch
+
 from flashcardcreator.main import first_cyrillic_letter_upper_case, ParsedLine, \
-    parse_line
+    parse_line, Verb, WordFinder
 from flashcardcreator.util import OTHER_WORD_TYPES
 
 
@@ -44,6 +47,72 @@ class TestConvertingSearchWordToAName(unittest.TestCase):
         self.assertEqual(first_cyrillic_letter_upper_case('Париж'), 'Париж')
         self.assertEqual(first_cyrillic_letter_upper_case('Белград'),
                          'Белград')
+
+
+class TestImperativeLookup(unittest.TestCase):
+    def setUp(self):
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.executescript("""
+            CREATE TABLE word (id, name, type_id, meaning);
+            CREATE TABLE word_type (id, speech_part);
+            CREATE TABLE derivative_form (base_word_id, name);
+            INSERT INTO word_type VALUES (1, 'verb'), (2, 'interjection'),
+                                         (3, 'name_country');
+            INSERT INTO word VALUES (1, 'почвам', 1, ''),
+                                    (2, 'браво!', 2, ''), (3, 'браво', 2, ''),
+                                    (4, 'Хърватия', 3, '');
+            INSERT INTO derivative_form VALUES (1, 'почвай');
+        """)
+
+        def query(_path, sql, params):
+            return db.execute(sql, params).fetchall()
+
+        lookup = patch('flashcardcreator.database.return_rows_of_sql_statement',
+                       query)
+        self.addCleanup(lookup.stop)
+        lookup.start()
+
+
+    @patch.object(Verb, 'exists_flashcard_for_this_word', return_value=False)
+    @patch.object(Verb, '_calculate_derivative_forms', return_value={})
+    @patch('flashcardcreator.main._insert_verb')
+    def test_import_imperative_with_translation(self, insert, _forms, _exists):
+        line = parse_line('Почвай! = Start!')
+        word = WordFinder.find_word_with_english_translation(
+            line.word_or_phrase, line.word_type, line.translation)
+        self.assertIsInstance(word, Verb)
+        self.assertTrue(word.create_flashcard())
+        self.assertEqual(insert.call_args.args[2:4], ('почвам', 'Start!'))
+
+
+    def test_imperative_lookup(self):
+        for text in ('Почвай!', 'ПОЧВА̀Й!!', 'почвай'):
+            with self.subTest(text=text):
+                word = WordFinder._find_word(text, None)
+                self.assertIsInstance(word, Verb)
+                self.assertEqual(word._root_word, 'почвам')
+
+
+    def test_country_name_with_translation(self):
+        line = parse_line('Хърватия=Croatia ')
+        word = WordFinder._find_word(line.word_or_phrase, line.word_type)
+        self.assertEqual(word._root_word, 'Хърватия')
+        self.assertEqual(line.translation, 'Croatia')
+
+
+    def test_exact_dictionary_match_wins(self):
+        word = WordFinder._find_word('Браво!', None)
+        self.assertEqual(word._root_word, 'браво!')
+
+
+    def test_keep_explicit_type_and_punctuation(self):
+        word = WordFinder._find_word('Почвай!', 'interjection')
+        self.assertEqual(word._root_word, 'Почвай!')
+
+
+    def test_other_punctuation_is_not_removed(self):
+        self.assertIsNone(WordFinder._find_word('Почвай?', None))
 
 
 class TestParsedLineClass(unittest.TestCase):
