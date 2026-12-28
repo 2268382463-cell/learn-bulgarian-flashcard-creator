@@ -28,48 +28,54 @@ from flashcardcreator.main import set_flashcard_database, \
     import_words_from_text_file
 from flashcardcreator.userinput import ask_user_for_a_word_and_a_type
 from flashcardcreator.util import OTHER_WORD_TYPES
+from flashcardcreator.language import prompt
 
 logger = logging.getLogger(__name__)
 
+def help_text(english):
+    # argparse treats percent signs in help messages as format specifiers.
+    return prompt(english).replace('%', '%%')
+
+
 parser = argparse.ArgumentParser(
     prog='flashcardCreatorBG',
-    description='Selects vocabulary and generates flashcards for studying')
+    description=prompt('Selects vocabulary and generates flashcards for studying'))
 parser.add_argument('-d', '--flashcard-database', type=str,
                     default='flashcards.sqlite')
 parser.add_argument('-v', '--verbose', action='store_true',
-                    help='Shows what the flash generator is doing')
+                    help=help_text('Shows what the flash generator is doing'))
 parser.add_argument('-vv', '--debug', action='store_true',
-                    help='Shows debug information')
+                    help=help_text('Shows debug information'))
 
-group_word_source = parser.add_argument_group('Word source',
-                                              'Where does the word(s) come from?')
+group_word_source = parser.add_argument_group(prompt('Word source'),
+                                              prompt('Where does the word(s) come from?'))
 exclusive_group_word_source = group_word_source.add_mutually_exclusive_group(
     required=True)
 exclusive_group_word_source.add_argument('-a', '--ask-word-continuously',
                                          action='store_true', required=False,
-                                         help='Ask the user to enter one or more words')
+                                         help=help_text('Ask the user to enter one or more words'))
 exclusive_group_word_source.add_argument('-w', '--word', dest='word_to_import',
                                          metavar='WORD',
-                                         help='One word as parameter in the command line')
+                                         help=help_text('One word as parameter in the command line'))
 exclusive_group_word_source.add_argument('-i', '--input-file',
                                          dest='input_file_path',
                                          type=str,
-                                         help='A file with words to import. It must exist. Please check the file format in the documentation.')
+                                         help=help_text('A file with words to import. It must exist. Please check the file format in the documentation.'))
 parser.add_argument('-o', '--output-file',
                     dest='output_file_path',
                     type=str,
-                    help='A file where you want to store the results of the import. If it exists, the lines will be appended."')
+                    help=help_text('A file where you want to store the results of the import. If it exists, the lines will be appended.'))
 parser.add_argument('-t', '--other-word-type',
                     choices=OTHER_WORD_TYPES,
-                    help='If the word cannot be found in the grammar dictionary, imports it with this word type')
+                    help=help_text('If the word cannot be found in the grammar dictionary, imports it with this word type'))
 
 global_arguments = parser.parse_args()
 logger.debug(f'Received parameters: {global_arguments}')
 if global_arguments.ask_word_continuously and global_arguments.other_word_type is not None:
     parser.error(
-        "The parameter --other-word-type can only be used when only word is imported")
+        prompt("The parameter --other-word-type can only be used when only word is imported"))
 if global_arguments.input_file_path and global_arguments.output_file_path is None:
-    parser.error("The parameter --output-file is missing")
+    parser.error(prompt("The parameter --output-file is missing"))
 
 set_flashcard_database(global_arguments.flashcard_database)
 load_logging_configuration(debug=global_arguments.debug,
@@ -94,8 +100,8 @@ def find_word_and_create_flashcards(word_to_import, other_word_type):
 
 
 def show_word_not_found_dialog(word):
-    message = f"The word {word} cannot be found or has already flashcards"
-    messagebox.showinfo("Error", message)
+    message = prompt("The word {word} cannot be found or has already flashcards")
+    messagebox.showinfo(prompt("Error"), message.replace('{word}', word))
 
 
 if global_arguments.word_to_import:

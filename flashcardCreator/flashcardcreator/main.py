@@ -37,7 +37,7 @@ from flashcardcreator.database import insert_noun, insert_adjective, \
     insert_participles_with_cursor, \
     insert_verb_meaning_with_cursor, insert_verb_tense_with_cursor, \
     verb_pair_not_exists, verb_pair_insert
-from flashcardcreator.translator import translate_text_to_english
+from flashcardcreator.translator import translate_text
 from flashcardcreator.util import OTHER_WORD_TYPES, EXPRESSION_WORD_TYPE
 
 ERROR_PREFIX = "# ERROR: "
@@ -248,9 +248,8 @@ class AbstractClassifiedWord(ABC):
         :return: True if the final translation was accepted. False if the user wants to exit
         """
         global main_debug
-        # Find an automatic translation in English for the word
-        translated_word_original = translate_text_to_english(self._root_word,
-                                                             debug_client_calls=main_debug)
+        translated_word_original = translate_text(
+            self._root_word, debug_client_calls=main_debug)
 
         logger.info(
             f'The word {self._root_word} translates to "{translated_word_original}" ')
