@@ -19,6 +19,8 @@
 # Contains methods related with the configuration files
 import os
 import logging
+from html import unescape
+from itertools import chain
 
 EXPRESSION_WORD_TYPE = 'expression'
 OTHER_WORD_TYPES = [EXPRESSION_WORD_TYPE, 'abbreviation', 'adverb',
@@ -46,3 +48,16 @@ def convert_to_absolute_path(relative_file):
         os.path.join(current_script_directory, "..", relative_file))
     logger.debug(f"Absolute path: {file_path}")
     return file_path
+
+
+def format_translation_suggestions(pons_translations, deepl_translations):
+    """Merge PONS and DeepL suggestions in the order they first appear."""
+    suggestions = {}
+    # Only PONS returns HTML entities. DeepL returns plain text.
+    for text in chain(map(unescape, pons_translations), deepl_translations):
+        key = text.casefold()
+        previous = suggestions.get(key)
+        # Keep a supplied capitalized spelling without moving the suggestion.
+        if previous is None or (previous.islower() and not text.islower()):
+            suggestions[key] = text
+    return ", ".join(suggestions.values())
