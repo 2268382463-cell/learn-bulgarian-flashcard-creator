@@ -17,6 +17,7 @@
 #
 import configparser
 import logging
+from flashcardcreator.language import translation_languages
 from flashcardcreator.util import (convert_to_absolute_path,
                                    format_translation_suggestions)
 from flashcardcreator.ponsonlinedictionary import OnlineDictionary
@@ -64,9 +65,11 @@ free_translator = init_function_create_deepl_translator()
 online_dictionary = init_function_create_online_dictionary()
 
 
-def translate_text_to_english(word_or_phrase_to_translate,
-                              debug_client_calls=False):
-    if online_dictionary is not None:
+def translate_text(word_or_phrase_to_translate, debug_client_calls=False):
+    source, target = translation_languages()
+    # The PONS client is configured for Bulgarian to English only.
+    if (online_dictionary is not None and source == 'BG'
+            and target in ('EN', 'EN-GB', 'EN-US')):
         online_dictionary_translations = online_dictionary.get_target_single_word_translations_from(
             word_or_phrase_to_translate)
         if online_dictionary_translations is None:
@@ -83,8 +86,8 @@ def translate_text_to_english(word_or_phrase_to_translate,
         logging.getLogger('deepl').setLevel(logging.WARNING)
     deep_translation_result = free_translator.translate_text(
         word_or_phrase_to_translate,
-        source_lang='BG',
-        target_lang='EN-GB')
+        source_lang=source,
+        target_lang=target)
     if isinstance(deep_translation_result, deepl.TextResult):
         deep_translation_result = [deep_translation_result]
     return format_translation_suggestions(
