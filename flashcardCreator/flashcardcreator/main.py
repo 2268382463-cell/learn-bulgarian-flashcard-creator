@@ -450,6 +450,7 @@ class Verb(AbstractClassifiedWord):
         _insert_verb(flashcard_database, derivative_forms_to_study,
                      self._root_word, self._final_translation,
                      self._word_id, self._is_terminative(), self.linked_word)
+        return True
 
 
     def _calculate_derivative_forms(self):
@@ -531,24 +532,13 @@ class WordFinder:
 
 
     @staticmethod
-    def _find_word(word_to_search: str, other_word_type):
-        """
-        Normalizes the given word and searches for its word type and derivation rules. Ask
-        the user to confirm the translation in English
-        If multiple words are found, the user will be prompted to choose one.
-        :param other_word_type: Type of the word if it isn't found in the grammar dictionary
-        :return:
-        :rtype: None or a AbstractClassifiedWord
-        """
-        # Find what type of word is it together with its writing rules
-        word_without_accents = WordFinder._trim_lower_case_remove_accents(
-            word_to_search)
+    def _lookup_forms(word_without_accents: str):
         word_like_a_name = first_cyrillic_letter_upper_case(
             word_without_accents)
         search_params = {
             'word_to_search': word_without_accents,
             'word_to_search_like_name': word_like_a_name}
-        found_classified_words = flashcardcreator.database.return_rows_of_sql_statement(
+        return flashcardcreator.database.return_rows_of_sql_statement(
             GRAMMATICAL_DATABASE_LOCAL_FILENAME, '''
                 SELECT DISTINCT w.id, w.name, w.type_id, wt.speech_part, w.meaning
                 FROM derivative_form as df
@@ -565,6 +555,19 @@ class WordFinder:
                 WHERE w.name in (:word_to_search, :word_to_search_like_name)
                 AND NOT EXISTS (SELECT 1 FROM derivative_form as df WHERE df.base_word_id = w.id);
         ''', search_params)
+
+
+    @staticmethod
+    def _find_word(word_to_search: str, other_word_type):
+        """Look up a word and let the user choose between multiple matches."""
+        normalized = WordFinder._trim_lower_case_remove_accents(word_to_search)
+        found_classified_words = WordFinder._lookup_forms(normalized)
+        # Retry a single Bulgarian word without its trailing exclamation marks.
+        # Keep exact matches and explicitly typed entries such as interjections.
+        if (not found_classified_words and other_word_type is None
+                and re.fullmatch(r'[а-я]+!+', normalized)):
+            found_classified_words = WordFinder._lookup_forms(
+                normalized.rstrip('!'))
 
         if not found_classified_words:
             if other_word_type is not None:
