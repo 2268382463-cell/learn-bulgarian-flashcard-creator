@@ -18,7 +18,8 @@
 import configparser
 import logging
 from flashcardcreator.language import translation_languages
-from flashcardcreator.util import convert_to_absolute_path
+from flashcardcreator.util import (convert_to_absolute_path,
+                                   format_translation_suggestions)
 from flashcardcreator.ponsonlinedictionary import OnlineDictionary
 
 import deepl
@@ -88,8 +89,7 @@ def translate_text(word_or_phrase_to_translate, debug_client_calls=False):
         source_lang=source,
         target_lang=target)
     if isinstance(deep_translation_result, deepl.TextResult):
-        online_dictionary_translations.append(deep_translation_result.text)
-    elif isinstance(deep_translation_result, list):
-        online_dictionary_translations += [result.text for result in
-                                           deep_translation_result]
-    return ", ".join(set(online_dictionary_translations))
+        deep_translation_result = [deep_translation_result]
+    return format_translation_suggestions(
+        online_dictionary_translations,
+        [result.text for result in deep_translation_result])
